@@ -41,7 +41,12 @@ pub fn read_json<T: for<'de> Deserialize<'de>>(p: &Path, default: T) -> io::Resu
 
 pub fn write_json<T: Serialize>(p: &Path, v: &T) -> io::Result<()> {
     let mut f = File::create(p)?;
-    let s = serde_json::to_string_pretty(v).unwrap();
+    let val = serde_json::to_value(v).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+
+    let mut s = serde_json::to_string_pretty(&val)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+
+    s.push('\n');
     f.write_all(s.as_bytes())
 }
 
